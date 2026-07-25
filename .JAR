@@ -1,0 +1,232 @@
+import React, { useState, useEffect } from 'react';
+import * as Icons from 'lucide-react';
+
+const GIFT_CARDS = [
+  { id: "amazon", brand: "Amazon", value: "₹1,000 Gift Card", cost: 100000, color: "bg-yellow-600" },
+  { id: "flipkart", brand: "Flipkart", value: "₹1,000 Gift Card", cost: 100000, color: "bg-blue-600" },
+  { id: "meesho", brand: "Meesho", value: "₹1,000 Gift Card", cost: 100000, color: "bg-pink-600" },
+  { id: "minecraft", brand: "Minecraft", value: "Minecoins Card", cost: 100000, color: "bg-emerald-600" },
+  { id: "pvr", brand: "PVR", value: "Movie Voucher", cost: 100000, color: "bg-red-700" },
+  { id: "bigbasket", brand: "Big Basket", value: "Grocery Voucher", cost: 100000, color: "bg-green-600" },
+  { id: "playstation", brand: "PlayStation", value: "PSN Store Card", cost: 100000, color: "bg-blue-800" },
+  { id: "roblox", brand: "Roblox", value: "Robux Gift Card", cost: 100000, color: "bg-slate-700" }
+];
+
+const VIDEOS = [
+  { id: 1, title: "Video 1", url: "https://youtu.be/wpBS2MSDXBQ?si=6qXLmL54A9CLVU7W", thumbnail: "https://img.youtube.com/vi/wpBS2MSDXBQ/mqdefault.jpg" },
+  { id: 2, title: "Video 2", url: "https://youtu.be/KUQNEKckME0?si=MtdpGPEzxAm_Hwyc", thumbnail: "https://img.youtube.com/vi/KUQNEKckME0/mqdefault.jpg" },
+  { id: 3, title: "Video 3", url: "https://youtu.be/RkrGV5Ydc4s?si=NvLzjddTEaiWdnbY", thumbnail: "https://img.youtube.com/vi/RkrGV5Ydc4s/mqdefault.jpg" }
+];
+
+export default function App() {
+  const [points, setPoints] = useState(() => {
+    const saved = localStorage.getItem('sar-points');
+    return saved ? parseInt(saved) : 50;
+  });
+  const [activeTab, setActiveTab] = useState('videos');
+  const [redeemedCode, setRedeemedCode] = useState(null);
+  const [errorModal, setErrorModal] = useState(false);
+  const [watchedVideos, setWatchedVideos] = useState(() => {
+    const saved = localStorage.getItem('sar-watched');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [logoPrompt, setLogoPrompt] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedLogo, setGeneratedLogo] = useState(null);
+
+  useEffect(() => {
+    localStorage.setItem('sar-points', points.toString());
+  }, [points]);
+
+  const handleWatchVideo = (video) => {
+    if (!watchedVideos.includes(video.id)) {
+      setWatchedVideos([...watchedVideos, video.id]);
+      setPoints(p => p + 100);
+      localStorage.setItem('sar-watched', JSON.stringify([...watchedVideos, video.id]));
+    }
+    window.open(video.url, '_blank');
+  };
+
+  const handleGenerateLogo = () => {
+    if (!logoPrompt.trim()) return;
+    setIsGenerating(true);
+    setGeneratedLogo(null);
+    
+    // Simulate logo generation with a visual SVG approach
+    setTimeout(() => {
+      const colors = ['#f59e0b', '#3b82f6', '#ef4444', '#10b981', '#8b5cf6'];
+      const randomColor = colors[Math.floor(Math.random() * colors.length)];
+      const initials = logoPrompt.substring(0, 2).toUpperCase();
+      
+      const svgLogo = `
+        <svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:${randomColor};stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#1e293b;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+          <rect width="200" height="200" rx="40" fill="url(#grad)" />
+          <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="80" fill="white">${initials}</text>
+        </svg>
+      `;
+      setGeneratedLogo(`data:image/svg+xml;base64,${btoa(svgLogo)}`);
+      setIsGenerating(false);
+    }, 2000);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-slate-100 p-4 sm:p-6 font-sans">
+      <div className="max-w-4xl mx-auto">
+        <header className="mb-6 bg-slate-800 border border-slate-700 p-6 rounded-2xl flex justify-between items-center">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black text-white">SyedAyaanReacts</h1>
+          </div>
+          <div className="bg-slate-900 px-4 py-2 sm:px-6 sm:py-3 rounded-xl border border-slate-700 text-center">
+            <div className="text-[10px] text-slate-400 font-bold uppercase">Balance</div>
+            <div className="text-lg sm:text-xl font-black text-amber-400">{points.toLocaleString()} <span className="text-sm">pts</span></div>
+          </div>
+        </header>
+
+        <nav className="flex gap-1 mb-6 border-b border-slate-700 pb-0 overflow-x-auto">
+          {['Videos', 'SAR AI', 'Rewards'].map(tab => (
+            <button 
+              key={tab} 
+              onClick={() => setActiveTab(tab.toLowerCase())}
+              className={`px-4 sm:px-6 py-3 text-sm font-bold border-b-2 transition-colors whitespace-nowrap ${activeTab === tab.toLowerCase() ? 'text-amber-400 border-amber-400' : 'text-slate-500 border-transparent hover:text-slate-300'}`}
+            >
+              {tab}
+            </button>
+          ))}
+        </nav>
+
+        <div className="bg-slate-800 border border-slate-700 p-6 rounded-2xl min-h-[400px]">
+          {activeTab === 'videos' && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {VIDEOS.map(video => (
+                <div key={video.id} className="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col justify-between">
+                  <div className="h-32 bg-slate-800 rounded-lg mb-4 flex items-center justify-center border border-slate-700 overflow-hidden">
+                    <img 
+                      src={video.thumbnail} 
+                      alt={video.title} 
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }}
+                    />
+                    <Icons.Video className="w-10 h-10 text-slate-600 hidden" />
+                  </div>
+                  <h3 className="font-bold mb-4 text-sm">{video.title}</h3>
+                  <button 
+                    onClick={() => handleWatchVideo(video)}
+                    className={`w-full font-bold py-2 rounded-lg transition-colors ${watchedVideos.includes(video.id) ? 'bg-slate-700 text-slate-400 cursor-not-allowed' : 'bg-amber-500 text-slate-900 hover:bg-amber-400'}`}
+                    disabled={watchedVideos.includes(video.id)}
+                  >
+                    {watchedVideos.includes(video.id) ? 'Watched' : 'Watch for 100 pts'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'sar ai' && (
+            <div className="flex flex-col items-center justify-center p-6 sm:p-10 border-2 border-dashed border-slate-700 rounded-2xl bg-slate-900">
+              <Icons.Sparkles className="w-12 h-12 text-amber-400 mb-6" />
+              <input 
+                type="text" 
+                value={logoPrompt}
+                onChange={(e) => setLogoPrompt(e.target.value)}
+                placeholder="Describe your logo..." 
+                className="w-full max-w-md bg-slate-800 border border-slate-700 p-4 rounded-xl mb-4 text-white focus:outline-none focus:border-amber-500 placeholder-slate-500" 
+              />
+              <button 
+                onClick={handleGenerateLogo}
+                disabled={isGenerating || !logoPrompt.trim()}
+                className="bg-amber-500 text-slate-900 font-bold px-8 py-3 rounded-xl hover:bg-amber-400 transition-colors disabled:opacity-50"
+              >
+                {isGenerating ? 'Generating...' : 'Generate Logo'}
+              </button>
+
+              {generatedLogo && (
+                <div className="mt-8 animate-in fade-in zoom-in duration-500 p-4 bg-slate-800 rounded-2xl border border-slate-700">
+                  <img src={generatedLogo} alt="Generated Logo" className="w-48 h-48 rounded-xl border-4 border-slate-700 shadow-xl" />
+                  <p className="text-center text-slate-400 mt-2 text-sm font-medium">Concept: "{logoPrompt.substring(0, 15)}..."</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'rewards' && (
+            <div className="space-y-6">
+              <div className="bg-gradient-to-r from-red-600 to-red-800 p-6 rounded-xl">
+                <h2 className="text-white font-black text-xl mb-4 flex items-center gap-2">
+                  <Icons.Youtube className="w-6 h-6" /> GIGA QUEST
+                </h2>
+                <div className="flex flex-col gap-2">
+                  <a 
+                    href="https://www.youtube.com/@SARAyaan2017" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="bg-white text-red-700 font-bold px-6 py-3 rounded-lg text-center shadow-lg transform transition-transform hover:scale-105"
+                  >
+                    Subscribe on YouTube
+                  </a>
+                  <button 
+                    onClick={() => setPoints(p => p + 900000)}
+                    className="bg-amber-500 text-slate-900 font-bold px-6 py-3 rounded-lg w-full"
+                  >
+                    Claim 900,000 pts
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {GIFT_CARDS.map(card => (
+                  <button 
+                    key={card.id} 
+                    onClick={() => {
+                        if (points >= card.cost) {
+                            setPoints(p => p - card.cost);
+                            setRedeemedCode({ brand: card.brand, code: `SAR-${Math.random().toString(36).substring(2, 10).toUpperCase()}` });
+                        } else {
+                            setErrorModal(true);
+                        }
+                    }}
+                    className={`w-full ${card.color} p-4 rounded-xl flex justify-between items-center text-left hover:opacity-90 transition-opacity`}
+                  >
+                    <div>
+                      <h3 className="font-bold text-white text-lg">{card.brand}</h3>
+                      <p className="text-white/80 text-xs">{card.value}</p>
+                    </div>
+                    <div className="bg-white/20 text-white font-bold px-4 py-2 rounded-lg text-xs">
+                      {card.cost.toLocaleString()} pts
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {redeemedCode && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-6 z-50">
+          <div className="bg-slate-800 p-8 rounded-2xl border border-amber-500 max-w-sm w-full">
+            <h3 className="text-xl font-black text-white mb-2">Redemption Successful!</h3>
+            <div className="bg-slate-900 p-4 rounded-lg text-center text-amber-400 font-mono text-lg font-bold border border-slate-700 mb-6">
+              {redeemedCode.code}
+            </div>
+            <button onClick={() => setRedeemedCode(null)} className="w-full bg-amber-500 text-slate-900 font-bold py-3 rounded-xl hover:bg-amber-400">Close</button>
+          </div>
+        </div>
+      )}
+
+      {errorModal && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-6 z-50">
+          <div className="bg-slate-800 p-8 rounded-2xl border border-red-500 max-w-sm w-full text-center">
+            <h3 className="text-xl font-black text-white mb-2">Not Enough Points!</h3>
+            <button onClick={() => setErrorModal(false)} className="w-full bg-red-600 text-white font-bold py-3 rounded-xl hover:bg-red-500">Back</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
